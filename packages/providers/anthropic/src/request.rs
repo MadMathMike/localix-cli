@@ -113,7 +113,7 @@ fn think(body: &mut Value, thinking: Thinking, effort: Effort, limit: u64) {
 
 /// The system prompt, and the rest as alternating turns: a call's results and a picture after
 /// them are one user turn, as the API wants a call's results right after it.
-fn conversation(
+pub(crate) fn conversation(
     request: &Request,
     model: &ModelEntry,
     forgotten: &HashSet<String>,

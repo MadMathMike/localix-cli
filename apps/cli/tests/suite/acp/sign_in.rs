@@ -140,3 +140,26 @@ fn a_link_declined_ends_the_browser_sign_in() {
     assert!(model.exchanged().is_empty());
     agent.finish();
 }
+
+#[test]
+fn a_claude_subscriptions_own_token_is_refused_in_the_form_and_not_kept() {
+    let (home, model) = (Home::new(), Model::start(vec![]));
+    let mut agent = signed_out(&home, &model, &json!({"form":{}}));
+    agent.call(2, "auth/login", json!({"methodId":"anthropic:key"}));
+    let ask = asked(&agent);
+    answer(
+        &mut agent,
+        &ask,
+        &json!({"action":"accept","content":{"key":"sk-ant-oat01-typed"}}),
+    );
+    let error = agent.response(2)["error"].clone();
+    assert_eq!(error["code"], -32000);
+    let said = error["message"].as_str().unwrap();
+    assert!(
+        said.contains("subscription") && !said.contains("typed"),
+        "{said}"
+    );
+    agent.call(3, "session/new", root(&home));
+    assert_eq!(agent.response(3)["error"]["code"], -32000);
+    agent.finish();
+}

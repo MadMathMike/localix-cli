@@ -84,7 +84,7 @@ A provider's key comes from its environment variable (`OPENROUTER_API_KEY`, `ANT
 as the model catalog names them) or from `/login` in a session, which saves it in `~/.config/llx/`
 (`credentials` for OpenRouter, `key-<provider>` for the others). A ChatGPT sign-in (`/login`,
 OpenAI) saves its access and refresh tokens in `~/.config/llx/openai.json`; the ID token only names
-the account, and is not kept. These files are readable only by you (mode 0600;
+the account, and is not kept. A Claude subscription is used by running your own `claude`: llx keeps the plan's name in `claude-plan`, never reads Claude Code's sign-in, and refuses an account's token pasted as a key. These files are readable only by you (mode 0600;
 `~/.config/llx/` is `$XDG_CONFIG_HOME/llx` when that is set), and llx never prints or logs the
 keys and tokens it holds. A host added in `/login` has its key in `host-key-<name>` in the same
 folder; one you write by hand stays where you wrote it, in `settings.json`. `llx logout` deletes

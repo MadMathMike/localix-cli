@@ -250,6 +250,7 @@ fn describe(method: Method) -> &'static str {
     match method {
         Method::Key => "Paste an API key",
         Method::Browser => "Sign in in the browser",
+        Method::ClaudeCode => "Use your Claude subscription, through Claude Code",
     }
 }
 

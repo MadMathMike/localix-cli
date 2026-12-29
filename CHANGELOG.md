@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **A Claude subscription, through your own Claude Code.** With Claude Code installed and signed in
+  (`claude auth login`), `/login` › Anthropic › `Use your Claude subscription, through Claude Code`
+  runs Anthropic's models on your Pro, Max or Team plan. llx runs your `claude` as it is, with its
+  tools off and llx's own in their place, so the modes, the approvals and the sandbox are the same. It
+  never reads Claude Code's sign-in. No API key is given to it, and a plan that goes on into paid
+  extra usage ends the task. Pasting a key, or `llx logout`, goes back; Claude Code stays signed in.
+- **A Claude account's own token is no key.** One (`sk-ant-oat…`) pasted in `/login` or an editor's
+  form is refused and not kept: Anthropic allows it in its own apps alone.
+
 ## 0.18.0
 
 - **You see how fast the model goes.** A model on your own machine reads a few hundred tokens a second

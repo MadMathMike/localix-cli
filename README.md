@@ -54,7 +54,7 @@ Type `/login` to pick a model, then ask: `the median test fails, fix it`. [Windo
 ## What it does
 
 - **Works on independent pieces at once.** Several modules, failing test files or pages are each done by a copy of the conversation and held to their own test ([split](docs/tools.md#split)).
-- **Runs any model.** A ChatGPT sign-in, OpenRouter, your key for a provider from `models.dev`, or Ollama, LM Studio and `llama-server` on your machine, which are asked [the lean way](docs/usage.md#the-lean-way) ([models](MODELS.md)).
+- **Runs any model.** A ChatGPT sign-in, a Claude subscription [through your Claude Code](docs/usage.md#signing-in-and-choosing-a-model), OpenRouter, your key for a provider from `models.dev`, or Ollama, LM Studio and `llama-server` on your machine, which are asked [the lean way](docs/usage.md#the-lean-way) ([models](MODELS.md)).
 - **Keeps commands in a sandbox.** They have no network and cannot write outside the project; anything further asks first. Windows has no sandbox, so there each command asks ([modes and trust](docs/modes.md)).
 - **Goes on when the window is full.** What is needed least moves to a file the model can search ([long conversations](docs/usage.md#a-long-conversation)).
 - **Sees pictures and PDFs.** A screenshot from an MCP server, a chart in the project ([pictures](docs/tools.md#pictures-and-pdfs)).

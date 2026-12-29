@@ -35,6 +35,9 @@ pub(super) fn sign_in(
         })?;
         return came.map(|code| login.finish(&code)).transpose();
     }
+    if method == Method::ClaudeCode {
+        return crate::providers::claude::choose(provider).map(Some);
+    }
     let prompt = format!("{path} › API key: paste it and press Enter (it is not shown)");
     let Some(line) = terminal.secret(&prompt) else {
         return Ok(None);

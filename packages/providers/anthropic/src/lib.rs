@@ -12,6 +12,7 @@
 
 pub mod chat;
 pub mod client;
+pub mod plan;
 mod request;
 mod stream;
 

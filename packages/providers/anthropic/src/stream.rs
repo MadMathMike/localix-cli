@@ -51,7 +51,7 @@ pub(crate) fn text(event: &Value) -> Option<Said<'_>> {
 
 /// What the events said so far.
 #[derive(Default)]
-struct Whole {
+pub(crate) struct Whole {
     model: Value,
     usage: Map<String, Value>,
     stop: Value,
@@ -60,7 +60,7 @@ struct Whole {
 }
 
 impl Whole {
-    fn take(&mut self, event: &mut Value) {
+    pub(crate) fn take(&mut self, event: &mut Value) {
         match event["type"].as_str() {
             Some("message_start") => {
                 self.model = event["message"]["model"].take();
@@ -104,7 +104,7 @@ impl Whole {
         }
     }
 
-    fn message(self) -> Value {
+    pub(crate) fn message(self) -> Value {
         let content: Vec<Value> = (self.blocks.into_iter())
             .map(|(mut block, input)| {
                 if block["type"] == "tool_use" && !input.is_empty() {
