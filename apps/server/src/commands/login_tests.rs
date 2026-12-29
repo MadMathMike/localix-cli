@@ -235,3 +235,30 @@ fn backing_out_of_the_model_after_signing_in_goes_to_the_providers_and_says_what
     assert_eq!(titles[2], "Login › OpenAI › Model");
     assert_eq!(titles[3], "Login › Provider");
 }
+
+#[test]
+fn anthropic_offers_a_key_or_the_persons_own_claude_code_and_no_sign_in_of_llxs() {
+    let anthropic = Provider("anthropic".into());
+    let current = Choice::new(anthropic.clone(), "claude-haiku-5-5");
+    let at = Provider::all()
+        .iter()
+        .position(|p| *p == anthropic)
+        .unwrap();
+    let mut terminal = Scripted::new(&[Some(at), Some(1), Some(0)]);
+    let (chosen, asked) = steps(&current, false, &mut terminal);
+    assert_eq!(chosen_of(chosen).provider, anthropic);
+    assert_eq!(asked, [(anthropic, Method::ClaudeCode)]);
+    let ways: Vec<String> = terminal
+        .offered("Login › Anthropic › Sign in with")
+        .into_iter()
+        .map(|(label, _)| label)
+        .collect();
+    // Anthropic lets no other app offer a Claude account's sign-in.
+    assert_eq!(
+        ways,
+        [
+            "Paste an API key",
+            "Use your Claude subscription, through Claude Code"
+        ]
+    );
+}

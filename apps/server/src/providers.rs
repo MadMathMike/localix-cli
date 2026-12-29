@@ -16,6 +16,7 @@ use crate::app::APP;
 
 mod adding;
 mod chat;
+pub(crate) mod claude;
 mod deciding;
 mod hosts;
 mod kept;
@@ -53,6 +54,8 @@ pub(crate) enum Method {
     Browser,
     /// A key the person pastes.
     Key,
+    /// The person's own Claude Code, signed in to their subscription.
+    ClaudeCode,
 }
 
 /// The model a provider starts with, where llx has a view: a policy, by catalog id.
@@ -134,13 +137,18 @@ impl Provider {
 
     /// How it is signed in to, where that is not just a key: said where the provider is picked.
     pub(crate) fn hint(&self) -> Option<&'static str> {
-        (self.0 == "openai").then_some("ChatGPT sign-in, or an API key")
+        match self.0.as_str() {
+            "openai" => Some("ChatGPT sign-in, or an API key"),
+            "anthropic" => Some("an API key, or a subscription through Claude Code"),
+            _ => None,
+        }
     }
 
     pub(crate) fn methods(&self) -> &'static [Method] {
         match self.0.as_str() {
             "openai" => &[Method::Browser, Method::Key],
             "openrouter" => &[Method::Key, Method::Browser],
+            "anthropic" => &[Method::Key, Method::ClaudeCode],
             _ => &[Method::Key],
         }
     }
@@ -212,6 +220,9 @@ impl Provider {
         {
             return Some(format!("ChatGPT account {}", tokens.account));
         }
+        if let Some(plan) = claude::plan(self) {
+            return Some(format!("{plan}, through Claude Code"));
+        }
         // A host on the person's machine is signed in to when it answers.
         if let Some(host) = self.host(vars) {
             return (hosts::running(&host).ok()).map(|_| format!("its server at {}", host.base));
@@ -268,18 +279,24 @@ impl Provider {
         }
     }
 
-    /// Keep `key` for llx; where.
+    /// Keep `key` for llx; where. A Claude account's token is refused, whoever it is pasted for:
+    /// Anthropic lets no other app keep one.
     pub(crate) fn save_key(&self, key: &str) -> std::io::Result<PathBuf> {
+        if anthropic::plan::is_token(key) {
+            return Err(std::io::Error::other(anthropic::plan::REFUSED));
+        }
         let path = self
             .key_path()
             .ok_or_else(|| std::io::Error::other("no home directory"))?;
         provider_kit::store::save(&path, key)?;
+        // A key pasted is the one to use from now on.
+        claude::forget(self)?;
         Ok(path)
     }
 
     /// Forget the saved sign-in; whether there was one.
     pub(crate) fn forget(&self) -> std::io::Result<bool> {
-        let mut removed = false;
+        let mut removed = claude::forget(self)?;
         if self.0 == "openai" {
             removed |= openai::tokens::remove(APP)?;
         }

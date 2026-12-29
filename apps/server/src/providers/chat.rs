@@ -59,6 +59,9 @@ impl Provider {
             let model = openai::responses::ChatModel::new(APP, tokens, selection, texts);
             return Some(Box::new(model));
         }
+        if super::claude::plan(self).is_some() {
+            return Some(Box::new(anthropic::plan::ChatModel::new(APP, selection)));
+        }
         if let Some(host) = self.host(vars) {
             use openrouter::client::OpenRouter;
             if let Some(provider) = super::hosts::stands_for(&host) {

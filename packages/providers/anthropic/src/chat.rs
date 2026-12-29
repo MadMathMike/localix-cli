@@ -148,7 +148,7 @@ fn ending(value: &Value) -> Result<Ending, ChatError> {
 }
 
 /// The completion a message makes.
-fn read(
+pub(crate) fn read(
     value: &Value,
     model: &str,
     millis: u64,
