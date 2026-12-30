@@ -24,7 +24,7 @@ fn a_task_from_question_to_end() {
             millis: 48_200,
             turns: 6,
             speed: Some(61.4),
-            cost: 0.0087,
+            cost: Some(0.0087),
         },
         width,
     ));
@@ -65,7 +65,7 @@ fn the_end_rule_fills_the_width_and_says_how_it_ended() {
             millis: 65_000,
             turns: 1,
             speed: None,
-            cost: 0.0,
+            cost: Some(0.0),
         },
         50,
     );
@@ -138,7 +138,7 @@ fn the_end_rule_says_a_limit_ran_out_or_how_long_the_work_took() {
                 millis: 3_000,
                 turns: 1,
                 speed: None,
-                cost: 0.0,
+                cost: Some(0.0),
             },
             60,
         );

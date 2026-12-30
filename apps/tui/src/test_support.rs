@@ -63,7 +63,7 @@ pub(crate) fn task_ended(status: &str, millis: u64) -> Event {
         millis,
         turns: 1,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     })
 }
 

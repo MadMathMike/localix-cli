@@ -17,6 +17,7 @@ pub(crate) fn read(value: &Value, model: &str, millis: u64) -> Usage {
     Usage {
         model: value["model"].as_str().unwrap_or(model).to_string(),
         cost: cost(value),
+        covered: 0.0,
         millis,
         pace: pace(value).map(told),
         input_tokens: tokens("/usage/prompt_tokens"),

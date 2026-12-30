@@ -29,7 +29,7 @@ fn a_reply_as_it_is_written_takes_no_place_in_a_mailbox_nobody_reads() {
         millis: 0,
         turns: 1,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     }));
     assert!(!overflow.load(Ordering::Acquire), "the mailbox is full");
     let heard: Vec<Input> = inbox.try_iter().collect();

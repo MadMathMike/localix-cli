@@ -112,6 +112,24 @@ fn a_task_runs_on_the_plan_with_llxs_own_tools_and_never_with_a_key() {
 }
 
 #[test]
+fn what_the_plan_pays_for_is_shown_with_no_money() {
+    let home = Home::new();
+    let (path, _) = with_claude(&home, WORKS);
+    chosen(&home);
+    let out = output(exec(&home, &path).arg("-v"));
+    let shown = text(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{shown}");
+    // Each turn, the closing rule and the agent's line are there, without a price.
+    assert!(shown.contains("Worked for"), "{shown}");
+    assert!(shown.contains("agent    claude-haiku-5-5"), "{shown}");
+    assert!(!shown.contains("· $"), "{shown}");
+    let report = output(&mut home.llx(&["spend"]));
+    let report = text(&report.stdout);
+    assert!(report.contains("2 requests"), "{report}");
+    assert!(!report.contains('$'), "{report}");
+}
+
+#[test]
 fn paid_extra_usage_ends_the_task_instead_of_spending_more() {
     let home = Home::new();
     let script = r#"
@@ -224,7 +242,9 @@ done
     term.wait_for("Answer 1.", LONG);
     term.type_text("the second thing").press(key::ENTER);
     // The same process answers: its second answer.
-    term.wait_for("Answer 2.", LONG);
+    let screen = term.wait_for("Answer 2.", LONG);
+    // The footer has the tokens, and no money: the plan pays.
+    assert!(screen.contains(" out") && !screen.contains('$'), "{screen}");
     let log = std::fs::read_to_string(&log).unwrap();
     let told = log.lines().find(|line| line.contains("the second thing"));
     let told = told.unwrap();

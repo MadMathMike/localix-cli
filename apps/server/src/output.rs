@@ -281,7 +281,7 @@ impl Output {
             millis: summary.millis,
             turns: summary.agent.calls,
             speed: summary.agent.writing.per_second(),
-            cost: summary.agent.cost,
+            cost: summary.agent.billed(),
         });
         if let Some(ui) = &self.ui {
             if let Some(error) = error {

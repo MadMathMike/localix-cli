@@ -91,7 +91,7 @@ fn prompt(rig: &mut Rig, work: Work) {
                     millis: 0,
                     turns: 0,
                     speed: None,
-                    cost: 0.0,
+                    cost: None,
                 }));
             }
         }

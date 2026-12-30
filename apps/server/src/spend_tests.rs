@@ -83,6 +83,19 @@ fn each_agent_is_its_own_stream_and_a_long_pause_or_a_new_model_is_named() {
 
 #[test]
 fn the_report_sums_by_task_agent_and_model_and_lists_the_misses() {
+    let on_plan = |mut step: Step| {
+        step.spent.covered = step.spent.cost;
+        step
+    };
+    let planned = on_plan(model("", (60_000, 0), 0.15, 0));
+    let shown = report(&session(vec![planned.clone()]));
+    assert!(!shown.contains('$') && shown.contains("plan"), "{shown}");
+    // With an agent on a key beside it, the key's money alone.
+    let keyed = model("policy", (60_000, 0), 0.25, 2_000);
+    let shown = report(&session(vec![planned, keyed]));
+    assert!(shown.contains("2 requests · $0.250"), "{shown}");
+    assert!(shown.contains("$0.250 of $0.250"), "{shown}");
+    assert!(!shown.contains("$0.150"), "{shown}");
     let shown = report(&session(vec![
         model("", (60_000, 0), 0.15, 0),
         model("", (61_000, 60_000), 0.01, 2_000),

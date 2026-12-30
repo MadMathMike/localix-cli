@@ -193,7 +193,7 @@ fn a_finished_hidden_session_is_marked_unseen_in_the_list() {
         millis: 188_000,
         turns: 3,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     });
     app.frame(from("B", ended), now);
     press(&mut app, KeyCode::Left, now);

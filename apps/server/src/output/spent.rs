@@ -38,7 +38,7 @@ impl Output {
                 input_tokens: total.input_tokens,
                 cached_tokens: total.cached_tokens,
                 output_tokens: total.output_tokens,
-                cost: total.cost,
+                cost: total.billed().unwrap_or(0.0),
             }));
         }
     }
@@ -52,6 +52,7 @@ fn add(all: Spent, more: Spent) -> Spent {
         written_tokens: all.written_tokens + more.written_tokens,
         output_tokens: all.output_tokens + more.output_tokens,
         cost: all.cost + more.cost,
+        covered: all.covered + more.covered,
         ..all
     }
 }

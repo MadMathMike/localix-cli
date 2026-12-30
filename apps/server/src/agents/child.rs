@@ -184,7 +184,7 @@ pub(super) fn work(kit: &Kit, registry: &Registry, id: &str, message: &str) {
         millis,
         turns: run.spend.calls,
         speed: run.spend.writing.per_second(),
-        cost: run.spend.cost,
+        cost: run.spend.billed(),
     }));
     let owes = own.as_ref().is_some_and(Own::owes);
     keep(kit, registry, id, message, run, (status, halt), (now, owes));

@@ -78,6 +78,9 @@ pub struct Spent {
     pub output_tokens: u64,
     /// US dollars.
     pub cost: f64,
+    /// Of `cost`, what a plan covers ([`Usage::covered`]).
+    #[serde(default)]
+    pub covered: f64,
     /// What of the prompt was read, and what was written, where how fast is known.
     #[serde(default, skip_serializing_if = "Rate::is_empty")]
     pub reading: Rate,
@@ -86,6 +89,11 @@ pub struct Spent {
 }
 
 impl Spent {
+    /// What of its cost is billed; `None` when a plan covers it all, or nothing was spent.
+    pub fn billed(&self) -> Option<f64> {
+        crate::chat::billed(self.cost, self.covered).filter(|_| !self.is_empty())
+    }
+
     /// Whether it spent nothing, as a step that is not a model turn.
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
@@ -101,6 +109,7 @@ impl From<&Usage> for Spent {
             written_tokens: usage.written_tokens,
             output_tokens: usage.output_tokens,
             cost: usage.cost,
+            covered: usage.covered,
             reading: pace.reading,
             writing: pace.writing,
         }

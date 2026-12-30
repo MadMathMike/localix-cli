@@ -200,6 +200,7 @@ pub(crate) fn read(
         usage: Usage {
             model: value["model"].as_str().unwrap_or(model).to_string(),
             cost: 0.0,
+            covered: 0.0,
             millis,
             pace: None,
             // The API counts apart what the cache read and wrote; the port counts them in.

@@ -252,7 +252,7 @@ fn an_agent_ends_is_closed_and_is_cleared_with_its_conversation() {
             millis: 10,
             turns: 2,
             speed: None,
-            cost: 0.0,
+            cost: Some(0.0),
         }),
         now,
     );
@@ -639,7 +639,7 @@ fn hidden_lane_done_sets_unseen_and_notes_it() {
         millis: 188_000,
         turns: 3,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     });
     app.frame(from(ended), now);
     let shown = crate::test_support::history(&mut app);
@@ -670,7 +670,7 @@ fn a_hidden_lane_a_limit_stopped_says_it_reached_one_not_which() {
         millis: 188_000,
         turns: 3,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     });
     app.frame(from(ended), now);
     let shown = crate::test_support::history(&mut app);

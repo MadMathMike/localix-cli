@@ -37,13 +37,14 @@ impl Chat for Unbilled {
 }
 
 #[test]
-fn a_request_with_no_billed_amount_is_priced_from_the_catalog() {
-    let priced = Priced {
+fn a_request_with_no_billed_amount_is_priced_from_the_catalog_and_a_plan_covers_its_own() {
+    let priced = |on_plan| Priced {
         inner: Box::new(Unbilled),
         prices: Prices::Of("openai".into()),
         model: "gpt-6-luna".into(),
+        on_plan,
     };
-    let request = Request {
+    let request = || Request {
         conversation: &[],
         tools: &[],
         calling: contracts::chat::Calling::Nothing,
@@ -51,13 +52,18 @@ fn a_request_with_no_billed_amount_is_priced_from_the_catalog() {
         task: TaskId::NONE,
         words: &contracts::chat::Unread,
     };
-    let cost = priced.complete(request).unwrap().usage.cost;
+    let usage = priced(false).complete(request()).unwrap().usage;
+    let cost = usage.cost;
     let expected = catalog()
         .model("openai", "gpt-6-luna")
         .unwrap()
         .price(100_000, 60_000, 0, 1_000)
         .unwrap();
     assert!(cost > 0.0 && (cost - expected).abs() < 1e-12, "{cost}");
+    assert_eq!(usage.billed(), Some(cost));
+    // On a plan the price is still known, for `--budget`, and nothing is billed.
+    let usage = priced(true).complete(request()).unwrap().usage;
+    assert_eq!((usage.cost, usage.billed()), (cost, None));
 }
 
 #[test]

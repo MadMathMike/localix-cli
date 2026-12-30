@@ -32,6 +32,7 @@ impl Provider {
             inner,
             prices,
             model: selection.model().id.clone(),
+            on_plan: on_plan(self),
         }))
     }
 
@@ -162,12 +163,21 @@ impl Provider {
     }
 }
 
+/// Whether a subscription's plan pays for `provider`'s requests: a ChatGPT sign-in, or Claude Code's.
+fn on_plan(provider: &Provider) -> bool {
+    provider.routing().is_none()
+        && ((provider.0 == "openai" && openai::tokens::load(APP).is_some())
+            || super::claude::plan(provider).is_some())
+}
+
 /// A chat model whose requests are priced from the catalog when the provider reports no billed
 /// amount: a ChatGPT plan's requests as their API-equivalent value.
 pub(super) struct Priced {
     pub(super) inner: Box<dyn Chat>,
     pub(super) prices: Prices,
     pub(super) model: String,
+    /// A subscription's plan pays: the price is its worth, not a bill.
+    pub(super) on_plan: bool,
 }
 
 /// Where the catalog has the prices of a model whose host bills none.
@@ -198,6 +208,9 @@ impl Chat for Priced {
                 usage.output_tokens,
             );
             usage.cost = model.price(input, cached, written, output).unwrap_or(0.0);
+        }
+        if self.on_plan {
+            usage.covered = usage.cost;
         }
         Ok(completion)
     }

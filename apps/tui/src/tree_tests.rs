@@ -225,7 +225,7 @@ fn tree_shows_lane_rows_with_time_and_tokens() {
         millis: 242_000,
         turns: 3,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     });
     app.frame(in_session("B", ended), now);
     app.frame(in_session("B", Event::Spent(81_000)), now);

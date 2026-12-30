@@ -164,6 +164,7 @@ fn usage(response: &Value, model: &str) -> Usage {
     Usage {
         model: response["model"].as_str().unwrap_or(model).to_string(),
         cost: 0.0,
+        covered: 0.0,
         millis: 0,
         pace: None,
         input_tokens: tokens("/usage/input_tokens"),

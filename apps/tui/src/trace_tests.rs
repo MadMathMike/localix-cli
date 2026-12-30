@@ -27,7 +27,7 @@ fn a_person_reads_each_call_once_done_then_how_the_task_ended() {
         millis: 10,
         turns: 0,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     });
     let spend = Event::Note("session  1-ab\n".into());
     let trace = drawn(&mut Trace::new(false, 100), &[call, result, end, spend]);

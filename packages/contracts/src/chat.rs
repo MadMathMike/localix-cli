@@ -117,6 +117,9 @@ pub struct Usage {
     pub model: String,
     /// US dollars.
     pub cost: f64,
+    /// Of `cost`, what a subscription's plan covers: the tokens' price over the API, billed to
+    /// no one.
+    pub covered: f64,
     /// How long the completion took.
     pub millis: u64,
     /// How fast it went; `None` where nothing of it was seen to arrive.
@@ -137,6 +140,11 @@ pub struct Usage {
 }
 
 impl Usage {
+    /// What of its cost is billed; `None` when a plan covers it.
+    pub fn billed(&self) -> Option<f64> {
+        billed(self.cost, self.covered)
+    }
+
     /// The clock's word of the reply, where some of it was seen to arrive: its first piece
     /// `first_ms` after it was asked for, all of it in `written_ms` from there. `unseen` tokens
     /// were written before that piece (a reasoning the host keeps to itself). The speed a host says
@@ -156,6 +164,11 @@ impl Usage {
     }
 }
 
+/// What of `cost` is billed, a plan covering `covered` of it; `None` when it covers it all.
+pub(crate) fn billed(cost: f64, covered: f64) -> Option<f64> {
+    (covered == 0.0 || cost > covered).then_some(cost - covered)
+}
+
 /// What a model spent over a run: its calls' usage, summed.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spend {
@@ -163,6 +176,8 @@ pub struct Spend {
     pub model: String,
     pub calls: u64,
     pub cost: f64,
+    /// Of `cost`, what a plan covers ([`Usage::covered`]).
+    pub covered: f64,
     pub millis: u64,
     /// What of the prompts was read, and what was written, where how fast is known.
     pub reading: Rate,
@@ -173,6 +188,11 @@ pub struct Spend {
 }
 
 impl Spend {
+    /// What of its cost is billed; `None` when a plan covers it all, or nothing was asked yet.
+    pub fn billed(&self) -> Option<f64> {
+        billed(self.cost, self.covered).filter(|_| self.calls > 0)
+    }
+
     /// One more call's usage. An answer that names no model keeps the one before.
     pub fn add(&mut self, usage: &Usage) {
         if !usage.model.is_empty() {
@@ -180,6 +200,7 @@ impl Spend {
         }
         self.calls += 1;
         self.cost += usage.cost;
+        self.covered += usage.covered;
         self.millis += usage.millis;
         let pace = usage.pace.unwrap_or_default();
         self.reading.add(pace.reading);
@@ -196,6 +217,7 @@ impl Spend {
         }
         self.calls += other.calls;
         self.cost += other.cost;
+        self.covered += other.covered;
         self.millis += other.millis;
         self.reading.add(other.reading);
         self.writing.add(other.writing);

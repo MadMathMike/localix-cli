@@ -1,6 +1,30 @@
 use super::*;
 
 #[test]
+fn what_a_plan_covers_is_not_billed_and_the_rest_is() {
+    let usage = |cost, covered| Usage {
+        cost,
+        covered,
+        ..Usage::default()
+    };
+    let mut spend = Spend::default();
+    // Nothing was asked yet: there is no price to say, on a plan or a key.
+    assert_eq!(spend.billed(), None);
+    assert_eq!(crate::history::Spent::default().billed(), None);
+    // A model that costs nothing, a server on this machine say, is no plan's.
+    spend.add(&usage(0.0, 0.0));
+    assert_eq!(spend.billed(), Some(0.0));
+    let mut plan = Spend::default();
+    plan.add(&usage(0.1, 0.1));
+    plan.add(&usage(0.2, 0.2));
+    assert_eq!(plan.billed(), None);
+    // An agent on a key, started by a session on a plan: its money alone.
+    spend.add(&usage(0.5, 0.0));
+    plan.absorb(&spend);
+    assert!((plan.billed().unwrap() - 0.5).abs() < 1e-9);
+}
+
+#[test]
 fn usages_add_up_and_a_nameless_answer_keeps_the_last_model() {
     let usage = |model: &str, input| Usage {
         model: model.into(),

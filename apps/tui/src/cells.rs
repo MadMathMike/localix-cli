@@ -52,11 +52,11 @@ pub(crate) fn end(end: &End, width: usize) -> Vec<Line<'static>> {
         _ => "Worked for",
     };
     let turns = count(end.turns, "turn");
+    let cost = (end.cost).map_or_else(String::new, |cost| format!(" · ${cost:.4}"));
     let text = format!(
-        "─ {verb} {} · {turns}{} · ${:.4} ",
+        "─ {verb} {} · {turns}{}{cost} ",
         duration(end.millis),
         written_at(end.speed),
-        end.cost
     );
     let fill = width.saturating_sub(text_width(&text));
     vec![Line::from(Span::styled(

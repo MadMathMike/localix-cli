@@ -50,8 +50,9 @@ impl Cause {
 pub(crate) struct Miss {
     /// Input tokens it sent uncached.
     pub tokens: u64,
-    /// What the request cost in all.
+    /// What the request cost in all, and what of it is billed: `None` when a plan covers it.
     pub cost: f64,
+    pub billed: Option<f64>,
     pub cause: Cause,
 }
 
@@ -110,6 +111,7 @@ impl Streams {
         Some(Miss {
             tokens: uncached,
             cost: spent.cost,
+            billed: spent.billed(),
             cause,
         })
     }

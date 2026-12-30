@@ -52,7 +52,7 @@ fn a_task_leaves_its_blocks_in_order() {
             millis: 3_000,
             turns: 2,
             speed: None,
-            cost: 0.001,
+            cost: Some(0.001),
         }),
         now,
     );

@@ -8,6 +8,10 @@
   tools off and llx's own in their place, so the modes, the approvals and the sandbox are the same. It
   never reads Claude Code's sign-in. No API key is given to it, and a plan that goes on into paid
   extra usage ends the task. Pasting a key, or `llx logout`, goes back; Claude Code stays signed in.
+- **No money is shown for what a plan pays.** On a Claude or ChatGPT subscription the footer, a
+  task's last line, `-v`, `/usage` and `llx spend` showed what the tokens would cost over the API,
+  which read as a bill. They now show the tokens alone, and only what a key is billed for as money.
+  `--budget` still counts a plan's tokens at their API price, and `--json` and `--atif` still give it.
 - **A Claude account's own token is no key.** One (`sk-ant-oat…`) pasted in `/login` or an editor's
   form is refused and not kept: Anthropic allows it in its own apps alone.
 

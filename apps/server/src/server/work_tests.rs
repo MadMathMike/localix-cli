@@ -54,7 +54,7 @@ fn a_lane_working_is_named_by_its_title_and_its_jobs_by_theirs() {
         millis: 1,
         turns: 1,
         speed: None,
-        cost: 0.0,
+        cost: Some(0.0),
     });
     work.saw(Some("A"), &ended);
     work.ended("B");

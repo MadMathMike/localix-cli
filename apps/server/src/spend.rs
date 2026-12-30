@@ -11,7 +11,6 @@ mod miss;
 use std::fmt::Write as _;
 
 use contracts::history::{Session, Spent, Step};
-use contracts::pace::Rate;
 
 pub(crate) use miss::{Cause, Miss, Streams};
 
@@ -32,25 +31,21 @@ fn stream(step: &Step) -> &str {
 #[derive(Default)]
 struct Sum {
     requests: u64,
-    input: u64,
-    cached: u64,
-    written: u64,
-    output: u64,
-    cost: f64,
-    reading: Rate,
-    writing: Rate,
+    spent: Spent,
 }
 
 impl Sum {
     fn add(&mut self, spent: &Spent) {
+        let all = &mut self.spent;
         self.requests += 1;
-        self.input += spent.input_tokens;
-        self.cached += spent.cached_tokens;
-        self.written += spent.written_tokens;
-        self.output += spent.output_tokens;
-        self.cost += spent.cost;
-        self.reading.add(spent.reading);
-        self.writing.add(spent.writing);
+        all.input_tokens += spent.input_tokens;
+        all.cached_tokens += spent.cached_tokens;
+        all.written_tokens += spent.written_tokens;
+        all.output_tokens += spent.output_tokens;
+        all.cost += spent.cost;
+        all.covered += spent.covered;
+        all.reading.add(spent.reading);
+        all.writing.add(spent.writing);
     }
 
     fn row(&self, out: &mut String, label: &str) {
@@ -59,11 +54,11 @@ impl Sum {
             label,
             [
                 self.requests.to_string(),
-                short(self.input),
-                percent(self.cached, self.input),
-                short(self.written),
-                short(self.output),
-                dollars(self.cost),
+                short(self.spent.input_tokens),
+                percent(self.spent.cached_tokens, self.spent.input_tokens),
+                short(self.spent.written_tokens),
+                short(self.spent.output_tokens),
+                paid(self.spent.billed()),
             ],
         )
     }
@@ -195,16 +190,16 @@ pub(crate) fn detail(session: &Session) -> String {
     }
     let _ = writeln!(
         out,
-        "total      {} · {} · {} in · {} cached · {} written · {} out",
+        "total      {}{} · {} in · {} cached · {} written · {} out",
         crate::output::count(
             usize::try_from(read.all.requests).unwrap_or(usize::MAX),
             "request"
         ),
-        dollars(read.all.cost),
-        short(read.all.input),
-        percent(read.all.cached, read.all.input),
-        short(read.all.written),
-        short(read.all.output),
+        (read.all.spent.billed()).map_or_else(String::new, |cost| format!(" · {}", dollars(cost))),
+        short(read.all.spent.input_tokens),
+        percent(read.all.spent.cached_tokens, read.all.spent.input_tokens),
+        short(read.all.spent.written_tokens),
+        short(read.all.spent.output_tokens),
     );
     let tasks =
         (read.tasks.iter()).map(|(task, goal, sum)| (format!("{task:>3} {}", clip(goal, 22)), sum));
@@ -222,7 +217,7 @@ pub(crate) fn detail(session: &Session) -> String {
             short(spent.input_tokens),
             percent(spent.cached_tokens, spent.input_tokens),
             short(spent.output_tokens),
-            dollars(spent.cost),
+            paid(spent.billed()),
         );
     }
     out
@@ -232,9 +227,10 @@ pub(crate) fn detail(session: &Session) -> String {
 fn speeds(out: &mut String, models: &[(String, Sum)]) {
     let mut title = "\nspeed\n";
     for (model, sum) in named(models) {
-        let known = [("read", sum.reading), ("wrote", sum.writing)].map(|(did, rate)| {
-            (rate.per_second()).map(|speed| format!("{did} {speed:.1} tokens/s"))
-        });
+        let known =
+            [("read", sum.spent.reading), ("wrote", sum.spent.writing)].map(|(did, rate)| {
+                (rate.per_second()).map(|speed| format!("{did} {speed:.1} tokens/s"))
+            });
         let known: Vec<String> = known.into_iter().flatten().collect();
         if !known.is_empty() {
             let _ = writeln!(out, "{title}  {model:<26} {}", known.join(" · "));
@@ -249,15 +245,16 @@ fn misses(out: &mut String, read: &Read) {
         out.push_str("\ncache misses: none\n");
         return;
     }
-    let cost: f64 = read.misses.iter().map(|found| found.miss.cost).sum();
+    let cost: f64 = (read.misses.iter()).filter_map(|m| m.miss.billed).sum();
     let tokens: u64 = read.misses.iter().map(|found| found.miss.tokens).sum();
+    let of_all = (read.all.spent.billed()).map_or_else(String::new, |all| {
+        format!(" · {} of {}", dollars(cost), dollars(all))
+    });
     let _ = writeln!(
         out,
-        "\ncache misses: {} · {} sent uncached · {} of {}",
+        "\ncache misses: {} · {} sent uncached{of_all}",
         read.misses.len(),
         short(tokens),
-        dollars(cost),
-        dollars(read.all.cost),
     );
     for cause in Cause::ALL {
         let of: Vec<&Found> = read
@@ -268,12 +265,14 @@ fn misses(out: &mut String, read: &Read) {
         if of.is_empty() {
             continue;
         }
-        let cost: f64 = of.iter().map(|found| found.miss.cost).sum();
+        let cost = (of.iter())
+            .filter_map(|m| m.miss.billed)
+            .reduce(|a, b| a + b);
         let _ = writeln!(
             out,
             "  {:>3} × {:>8}  {}",
             of.len(),
-            dollars(cost),
+            paid(cost),
             cause.words()
         );
     }
@@ -286,7 +285,7 @@ fn misses(out: &mut String, read: &Read) {
             found.task,
             clip(&found.stream, 16),
             short(found.miss.tokens),
-            dollars(found.miss.cost),
+            paid(found.miss.billed),
             found.miss.cause.words(),
         );
     }
@@ -299,9 +298,9 @@ pub(crate) fn noted(agent: &str, miss: &Miss) -> String {
         agent => format!(" ({agent})"),
     };
     format!(
-        "✻ The prompt cache missed{whose}: {} tokens sent uncached, {}, {}\n",
+        "✻ The prompt cache missed{whose}: {} tokens sent uncached, {}{}\n",
         short(miss.tokens),
-        dollars(miss.cost),
+        (miss.billed).map_or_else(String::new, |cost| format!("{}, ", dollars(cost))),
         miss.cause.words()
     )
 }
@@ -321,6 +320,11 @@ fn percent(part: u64, of: u64) -> String {
         0 => "-".into(),
         of => format!("{}%", (part.saturating_mul(100) / of).min(100)),
     }
+}
+
+/// A table's cell of money: `plan` where a subscription's plan covers it.
+fn paid(billed: Option<f64>) -> String {
+    billed.map_or_else(|| "plan".into(), dollars)
 }
 
 fn dollars(cost: f64) -> String {

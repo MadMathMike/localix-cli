@@ -84,23 +84,23 @@ fn last_answer(turns: &[contracts::history::Turn]) -> Option<String> {
 
 /// `/usage`: what the session's tasks spent, the models' turns and tokens and the time.
 pub(crate) fn usage(rig: &Rig) -> String {
-    use crate::output::human::{thousands, tokens_in};
+    use crate::output::human::{money, thousands, tokens_in};
     let spent = &rig.spent;
     let minutes = rig.begun.elapsed().as_secs() / 60;
     let session = rig.output.total();
     let mut shown = format!(
-        "tasks      {}\nagent      {} · {} · {} · {} out · ${:.4}\n\
+        "tasks      {}\nagent      {} · {} · {} · {} out{}\n\
          time       {minutes} min\n\
-         session    {} · {} out · ${:.4}\n",
+         session    {} · {} out{}\n",
         rig.session.turns.len(),
         rig.choice.model(),
         crate::output::count(usize::try_from(spent.calls).unwrap_or(usize::MAX), "turn"),
         tokens_in(spent.input_tokens, spent.cached_tokens),
         thousands(spent.output_tokens),
-        spent.cost,
+        money(spent.billed()),
         tokens_in(session.input_tokens, session.cached_tokens),
         thousands(session.output_tokens),
-        session.cost,
+        money(session.billed()),
     );
     if !rig.session.turns.is_empty() {
         let _ = writeln!(

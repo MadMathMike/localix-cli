@@ -148,7 +148,7 @@ fn a_person_reads_the_trace_on_stderr_and_the_answer_alone_on_stdout() {
         millis: 10,
         turns: 0,
         speed: None,
-        cost: 0.0,
+        cost: None,
     });
     let spend = Event::Note("session  1-ab\n".into());
     assert_eq!(*lock(&told), [call, result, end, spend]);

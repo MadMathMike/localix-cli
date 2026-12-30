@@ -108,8 +108,8 @@ pub struct End {
     /// The model's turns, and how fast they were written, in tokens a second, where it is known.
     pub turns: u64,
     pub speed: Option<f64>,
-    /// US dollars.
-    pub cost: f64,
+    /// US dollars billed; `None` when a subscription's plan covers it all.
+    pub cost: Option<f64>,
 }
 
 /// A reply as the model writes it. Pieces are sent at most a few times a frame, gathered where
@@ -177,7 +177,7 @@ pub struct Total {
     /// Input tokens read from the provider's prompt cache.
     pub cached_tokens: u64,
     pub output_tokens: u64,
-    /// US dollars.
+    /// US dollars billed: nothing of what a subscription's plan covers.
     pub cost: f64,
 }
 

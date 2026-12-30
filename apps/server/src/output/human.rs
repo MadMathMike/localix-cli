@@ -12,17 +12,22 @@ use super::Summary;
 pub(crate) fn turn(usage: &Usage) -> String {
     let pace = usage.pace.unwrap_or_default();
     let mut out = format!(
-        "  · {} · {} in · {} out · ${:.4} · {:.1}s",
+        "  · {} · {} in · {} out{} · {:.1}s",
         usage.model,
         thousands(usage.input_tokens),
         thousands(usage.output_tokens),
-        usage.cost,
+        money(usage.billed()),
         usage.millis as f64 / 1000.0
     );
     if usage.pace.is_some() {
         let _ = write!(out, " · first word {:.1}s", pace.first_ms as f64 / 1000.0);
     }
     out + &speeds(pace.reading, pace.writing)
+}
+
+/// ` · $0.0420`; nothing where a plan covers it.
+pub(crate) fn money(billed: Option<f64>) -> String {
+    billed.map_or_else(String::new, |cost| format!(" · ${cost:.4}"))
 }
 
 /// ` · read 288.5/s · wrote 5.9/s`, in tokens: each where it is known.
@@ -41,11 +46,11 @@ pub(crate) fn spend(summary: &Summary) -> String {
     if agent.calls > 0 {
         let _ = writeln!(
             out,
-            "agent    {} · {} · {} out · ${:.4} · {:.1}s{}",
+            "agent    {} · {} · {} out{} · {:.1}s{}",
             agent.model,
             tokens_in(agent.input_tokens, agent.cached_tokens),
             thousands(agent.output_tokens),
-            agent.cost,
+            money(agent.billed()),
             seconds(agent.millis),
             speeds(agent.reading, agent.writing)
         );
